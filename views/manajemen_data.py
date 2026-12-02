@@ -98,7 +98,26 @@ with tab1:
 # ------------------------------------------------------------------ Riwayat ETL
 with tab2:
     log = query(engine, "SELECT * FROM etl_batch ORDER BY etl_batch_id DESC")
-    st.dataframe(log, hide_index=True, width="stretch")
+    if log.empty:
+        st.info("Belum ada riwayat ETL.", icon=":material/history:")
+    else:
+        st.caption("Setiap baris adalah satu kali unggah file. Proses dinyatakan berhasil jika jumlah baris dan "
+                   "subtotal yang dimuat sama dengan isi file.")
+        for kol in ("waktu_mulai", "waktu_selesai"):
+            if kol in log:
+                log[kol] = pd.to_datetime(log[kol]).dt.strftime("%d/%m/%Y %H:%M").fillna("-")
+        for kol in ("total_subtotal_sumber", "total_subtotal_dimuat", "total_subtotal_ditolak"):
+            if kol in log:
+                log[kol] = log[kol].map(lambda x: rupiah(x) if pd.notna(x) else "-")
+        if "status" in log:
+            log["status"] = log["status"].map({"BERHASIL": "Berhasil", "GAGAL": "Gagal"}).fillna(log["status"])
+        nama_kolom = {"etl_batch_id": "No.", "nama_file": "Nama file", "waktu_mulai": "Mulai",
+                      "waktu_selesai": "Selesai", "status": "Status", "baris_sumber": "Baris di file",
+                      "baris_dimuat": "Baris dimuat", "baris_ditolak": "Baris ditolak",
+                      "pesanan_diganti": "Pesanan diperbarui", "total_subtotal_sumber": "Subtotal di file",
+                      "total_subtotal_dimuat": "Subtotal dimuat", "total_subtotal_ditolak": "Subtotal ditolak",
+                      "pesan": "Keterangan"}
+        st.dataframe(log.rename(columns=nama_kolom), hide_index=True, width="stretch")
 
 # ------------------------------------------------------------------ Parameter persediaan
 with tab3:

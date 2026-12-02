@@ -17,6 +17,9 @@ aw, ak = abc["periode_awal"].iloc[0], abc["periode_akhir"].iloc[0]
 st.caption(f":material/event: Periode tetap **{bulan_tahun(aw)} – {bulan_tahun(ak)}** ({config.PARETO_BULAN} bulan "
            "lengkap terakhir), tidak mengikuti filter.")
 total = abc["gmv"].sum()
+# Persentase dihitung ulang dari GMV agar tidak terjadi pembulatan ganda (tabel hasil menyimpan 3 desimal).
+abc["persen_kontribusi"] = abc["gmv"].astype(float) / float(total) * 100 if total else 0.0
+abc["persen_kumulatif"] = abc["persen_kontribusi"].cumsum()
 judul_kelas = {"A": "Kelas A — produk prioritas", "B": "Kelas B — produk menengah", "C": "Kelas C — kontribusi kecil"}
 for kol, k in zip(st.columns(3), "ABC"):
     s = abc[abc["kelas"] == k]
